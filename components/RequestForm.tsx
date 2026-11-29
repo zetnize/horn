@@ -222,7 +222,6 @@ export function RequestForm({ mode, footer }: { mode: "preorder" | "waitlist"; f
                 </Link>
                 .
               </p>
-              {preorder && <p>Тестовый сайт. Используйте вымышленные данные.</p>}
             </div>
           </div>
           <div className="request-action">
