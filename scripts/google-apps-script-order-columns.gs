@@ -1,4 +1,4 @@
-const SCRIPT_VERSION = "northia-2026-11-29-order-columns-v7";
+const SCRIPT_VERSION = "northia-2026-11-29-order-columns-v8";
 const ORDER_SHEET_NAME = "Заявки";
 const WAITLIST_SHEET_NAME = "Лист ожидания";
 
@@ -71,6 +71,7 @@ function doPost(e) {
     const city = text(data.city);
     const pickupAddress = text(data.pickupAddress);
     const orderItems = text(data.orderItems);
+    const comment = text(data.comment);
 
     if (
       !fullName ||
@@ -83,6 +84,7 @@ function doPost(e) {
       contact.length > 150 ||
       city.length > 100 ||
       pickupAddress.length > 300 ||
+      comment.length > 2000 ||
       orderItems.length > 2000
     ) {
       return json({ success: false, error: "Invalid fields" });
@@ -102,7 +104,7 @@ function doPost(e) {
       summary.quantity,
       safe(city),
       safe(pickupAddress),
-      "",
+      safe(customerComment(comment)),
       safe(orderItems + "\n\nИтого: " + summary.totalLabel),
       "Новая",
     ]);
@@ -112,6 +114,13 @@ function doPost(e) {
     console.error("NORTHIA: request processing failed");
     return json({ success: false, error: "Server error" });
   }
+}
+
+function customerComment(comment) {
+  // The site appends its order ID, consent and summary after the buyer's text.
+  const envelope = /^(?:([\s\S]*)\r?\n\r?\n)?Заявка: [0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\r?\n\r?\nСогласие: [^\r\n]+; форма: preorder\r?\n\r?\nСостав заказа \([^\r\n]+\):\r?\n[\s\S]*$/i;
+  const match = comment.match(envelope);
+  return match ? text(match[1]) : comment;
 }
 
 function summarizeOrderItems(orderItems) {
