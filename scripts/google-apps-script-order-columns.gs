@@ -1,4 +1,4 @@
-const SCRIPT_VERSION = "northia-2026-11-29-order-columns-v6";
+const SCRIPT_VERSION = "northia-2026-11-29-order-columns-v7";
 const ORDER_SHEET_NAME = "Заявки";
 const WAITLIST_SHEET_NAME = "Лист ожидания";
 
@@ -102,9 +102,9 @@ function doPost(e) {
       summary.quantity,
       safe(city),
       safe(pickupAddress),
-      safe(summary.comment),
+      "",
+      safe(orderItems + "\n\nИтого: " + summary.totalLabel),
       "Новая",
-      safe(orderItems),
     ]);
 
     return json({ success: true, message: "Application saved" });
@@ -116,7 +116,6 @@ function doPost(e) {
 
 function summarizeOrderItems(orderItems) {
   const models = [];
-  const names = [];
   let quantity = 0;
   let total = 0;
 
@@ -140,19 +139,18 @@ function summarizeOrderItems(orderItems) {
     }
 
     models.push(name + " / " + size);
-    names.push(name);
     quantity += itemQuantity;
     total += unitPrice * itemQuantity;
     if (!Number.isSafeInteger(quantity) || !Number.isSafeInteger(total)) return null;
   }
 
-  if (!names.length) return null;
+  if (!models.length) return null;
 
   const totalLabel = String(total).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + "\u00a0₽";
   return {
     models: models.join("\n"),
     quantity,
-    comment: names.join("\n") + "\n\nИтого: " + totalLabel,
+    totalLabel,
   };
 }
 
