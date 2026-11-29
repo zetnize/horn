@@ -1075,6 +1075,9 @@ svg {
   font-size: var(--type-ui-size);
   line-height: var(--type-details-line);
 }
+.accordion-copy p {
+  text-align: left;
+}
 .accordion-copy h3 {
   color: var(--ink);
   font-family: var(--font-actay-wide);

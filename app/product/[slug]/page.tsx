@@ -45,18 +45,22 @@ export default async function ProductPage({
           <Slider images={product.images} name={product.name} />
           <div className="product-sidebar">
             <ProductDetails product={product} />
-            <div className="product-accordions container">
-              <Accordion title="Инфо" defaultOpen>
-                <h3>ДЕТАЛИ</h3>
-                <p>{product.description}</p>
-              </Accordion>
-              <Accordion title="Доставка">
-                <p>{product.delivery}</p>
-              </Accordion>
-              <Accordion title="Состав и уход">
-                <p>{product.care}</p>
-              </Accordion>
-            </div>
+            <Accordion
+              className="product-accordions container"
+              items={[
+                {
+                  title: "Инфо",
+                  content: (
+                    <>
+                      <h3>ДЕТАЛИ</h3>
+                      <p>{product.description}</p>
+                    </>
+                  ),
+                },
+                { title: "Доставка", content: <p>{product.delivery}</p> },
+                { title: "Состав и уход", content: <p>{product.care}</p> },
+              ]}
+            />
           </div>
         </div>
       </main>
