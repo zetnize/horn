@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_CATALOG_DIVIDERS, MAX_CATALOG_DIVIDER_TITLE_LENGTH } from "@/lib/catalog-layout";
 import {
   MAX_SHIPPING_TEXT_LENGTH,
   PRODUCT_SIZES,
@@ -68,6 +69,14 @@ export const settingsSchema = z.object({
   heroCaption: text.max(200),
   brandCopy: text,
   catalogTitle: text.max(200),
+  catalogDividers: z.array(z.object({
+    id: z.uuid(),
+    title: text.max(MAX_CATALOG_DIVIDER_TITLE_LENGTH),
+    position: z.number().int().min(0).max(300),
+  }))
+    .max(MAX_CATALOG_DIVIDERS)
+    .refine((dividers) => new Set(dividers.map(({ id }) => id)).size === dividers.length, "Разделители должны быть уникальны")
+    .default([]),
   dropImage: imagePath,
   dropDesktopImage: imagePath.or(z.literal("")).default(""),
   dropAlt: text.max(300),

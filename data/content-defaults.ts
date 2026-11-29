@@ -20,6 +20,9 @@ export const defaultContent: Content = {
     brandCopy:
       "NORTHIA — бренд одежды, вдохновлённый культурой и духом Кавказа. Мы соединяем традиции с современным стилем, создавая вещи с характером, смыслом и вниманием к деталям.",
     catalogTitle: "BASE DROP>",
+    catalogDividers: [
+      { id: "4baa134a-3e2f-4c4b-8821-0eae46ca748f", title: "Коллекция", position: 2 },
+    ],
     dropImage: "/assets/hero-placeholder.svg",
     dropDesktopImage: "",
     dropAlt: "Новая коллекция NORTHIA — изображение ожидается",

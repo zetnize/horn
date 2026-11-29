@@ -1,14 +1,19 @@
-import { readContent } from "@/lib/server/content";
+import { catalogRows } from "@/lib/catalog-layout";
+import type { Content } from "@/lib/content-schema";
 import { ProductCard } from "./ProductCard";
-export async function ProductGrid() {
-  const { products } = await readContent();
+
+export function ProductGrid({ content }: { content: Content }) {
+  const rows = catalogRows(content).filter((row) => row.kind === "divider" || !row.product.hidden);
+
   return (
     <div className="product-grid">
-      {products
-        .filter((p) => !p.hidden)
-        .map((product) => (
-          <ProductCard product={product} key={product.slug} />
-        ))}
+      {rows.map((row, index) =>
+        row.kind === "product" ? (
+          <ProductCard product={row.product} key={row.product.slug} />
+        ) : rows[index + 1]?.kind === "product" ? (
+          <h3 className="catalog-divider" key={row.divider.id}>{row.divider.title}</h3>
+        ) : null,
+      )}
     </div>
   );
 }

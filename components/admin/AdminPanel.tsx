@@ -17,11 +17,17 @@ import { Dialog } from "@/components/Dialog";
 import { SuccessCarousel } from "@/components/SuccessCarousel";
 import { carouselProducts } from "@/lib/carousel-products";
 import {
+  catalogRows,
+  MAX_CATALOG_DIVIDERS,
+  MAX_CATALOG_DIVIDER_TITLE_LENGTH,
+  moveCatalogRow,
+} from "@/lib/catalog-layout";
+import {
   prepareImageUpload,
   uploadedImagePath,
 } from "@/lib/admin-upload";
 
-const settingsFields: [Exclude<keyof Settings, "successCarousel">, string, boolean?][] = [
+const settingsFields: [Exclude<keyof Settings, "successCarousel" | "catalogDividers">, string, boolean?][] = [
   ["heroCaption", "Подпись главного изображения"],
   ["heroAlt", "Описание главного изображения (alt)"],
   ["brandCopy", "Текст о бренде", true],
@@ -236,6 +242,17 @@ export function AdminPanel({ initial }: { initial: Content }) {
     }));
   }
   const current = selected === null ? null : data.products[selected];
+  const rows = catalogRows(data);
+
+  function addDivider() {
+    const id = crypto.randomUUID();
+    const position = selected === null ? Math.max(0, data.products.length - 1) : selected + 1;
+    setting("catalogDividers", [
+      ...data.settings.catalogDividers,
+      { id, title: "Коллекция", position },
+    ]);
+    requestAnimationFrame(() => document.getElementById(id)?.focus());
+  }
   async function save() {
     setBusy(true);
     setMessage("");
@@ -357,85 +374,141 @@ export function AdminPanel({ initial }: { initial: Content }) {
         ) : (
           <section>
             <h2>Каталог</h2>
-            <button
-              className="button"
-              onClick={() => {
-                const newProduct: ManagedProduct = {
-                  slug: `product-${Date.now()}`,
-                  name: "Новый товар",
-                  price: 4980,
-                  sizes: ["S", "M"],
-                  color: "молочный",
-                  shipping: DEFAULT_SHIPPING,
-                  type: "tee",
-                  images: ["/assets/product-placeholder.svg"],
-                  description: "Добавьте описание товара.",
-                  delivery: "Добавьте условия доставки.",
-                  care: "Добавьте состав и рекомендации по уходу.",
-                  hidden: true,
-                };
-                setSelected(data.products.length);
-                change((d) => ({
-                  ...d,
-                  products: [...d.products, newProduct],
-                }));
-              }}
-            >
-              + Добавить товар
-            </button>
+            <div className="admin-catalog-add">
+              <button
+                className="button"
+                onClick={() => {
+                  const newProduct: ManagedProduct = {
+                    slug: `product-${Date.now()}`,
+                    name: "Новый товар",
+                    price: 4980,
+                    sizes: ["S", "M"],
+                    color: "молочный",
+                    shipping: DEFAULT_SHIPPING,
+                    type: "tee",
+                    images: ["/assets/product-placeholder.svg"],
+                    description: "Добавьте описание товара.",
+                    delivery: "Добавьте условия доставки.",
+                    care: "Добавьте состав и рекомендации по уходу.",
+                    hidden: true,
+                  };
+                  setSelected(data.products.length);
+                  change((d) => ({
+                    ...d,
+                    products: [...d.products, newProduct],
+                  }));
+                }}
+              >
+                + Добавить товар
+              </button>
+              <button
+                type="button"
+                className="button"
+                onClick={addDivider}
+                disabled={data.settings.catalogDividers.length >= MAX_CATALOG_DIVIDERS}
+              >
+                + Добавить разделитель
+              </button>
+            </div>
+            {data.settings.catalogDividers.length > 0 && (
+              <p className="admin-hint">
+                Стрелки меняют порядок товаров и разделителей. Заголовок виден на сайте, если в его разделе есть видимые товары.
+              </p>
+            )}
             <ol
               className="admin-products"
               ref={productList}
               tabIndex={-1}
-              aria-label="Товары каталога"
+              aria-label="Порядок каталога"
             >
-              {data.products.map((p, i) => (
-                <li key={i}>
-                  <button
-                    className="admin-product-select"
-                    aria-pressed={selected === i}
-                    onClick={() => setSelected(i)}
-                  >
-                    {p.name}
-                    <small>
-                      {formatPrice(p.price)} · {p.hidden ? "Скрыт" : "На сайте"}
-                    </small>
-                  </button>
-                  <div className="admin-order">
-                    {[-1, 1].map((direction) => (
+              {rows.map((row, index) => {
+                const title = row.kind === "product"
+                  ? row.product.name
+                  : `разделитель «${row.divider.title}»`;
+                const key = row.kind === "product" ? `product-${row.productIndex}` : row.divider.id;
+
+                return (
+                  <li key={key}>
+                    {row.kind === "product" ? (
                       <button
-                        key={direction}
-                        aria-label={`${direction < 0 ? "Поднять" : "Опустить"} ${p.name}`}
-                        disabled={
-                          i + direction < 0 ||
-                          i + direction >= data.products.length
-                        }
+                        className="admin-product-select"
+                        aria-pressed={selected === row.productIndex}
+                        onClick={() => setSelected(row.productIndex)}
+                      >
+                        {row.product.name}
+                        <small>
+                          {formatPrice(row.product.price)} · {row.product.hidden ? "Скрыт" : "На сайте"}
+                        </small>
+                      </button>
+                    ) : (
+                      <label className="admin-divider-label">
+                        Текст разделителя
+                        <input
+                          id={row.divider.id}
+                          value={row.divider.title}
+                          maxLength={MAX_CATALOG_DIVIDER_TITLE_LENGTH}
+                          required
+                          onChange={(event) => {
+                            const title = event.target.value;
+                            change((current) => ({
+                              ...current,
+                              settings: {
+                                ...current.settings,
+                                catalogDividers: current.settings.catalogDividers.map((divider) =>
+                                  divider.id === row.divider.id ? { ...divider, title } : divider,
+                                ),
+                              },
+                            }));
+                          }}
+                        />
+                      </label>
+                    )}
+                    <div className="admin-order">
+                      {[-1, 1].map((direction) => (
+                        <button
+                          key={direction}
+                          type="button"
+                          aria-label={`${direction < 0 ? "Поднять" : "Опустить"} ${title}`}
+                          disabled={index + direction < 0 || index + direction >= rows.length}
+                          onClick={(event) => {
+                            change((content) => moveCatalogRow(content, index, direction));
+                            if (row.kind === "product") {
+                              setSelected(null);
+                            } else {
+                              const button = event.currentTarget;
+                              requestAnimationFrame(() => {
+                                if (button.disabled) document.getElementById(row.divider.id)?.focus();
+                                else button.focus();
+                              });
+                            }
+                          }}
+                        >
+                          {direction < 0 ? "↑" : "↓"}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        className="admin-product-delete"
+                        aria-label={row.kind === "product"
+                          ? `Удалить ${title}, ${row.product.color}, ${row.product.slug}`
+                          : `Удалить ${title}`}
                         onClick={() => {
-                          change((d) => {
-                            const products = [...d.products];
-                            [products[i], products[i + direction]] = [
-                              products[i + direction],
-                              products[i],
-                            ];
-                            return { ...d, products };
-                          });
-                          setSelected(null);
+                          if (row.kind === "product") {
+                            setDeleting(row.productIndex);
+                          } else {
+                            setting("catalogDividers", data.settings.catalogDividers.filter(
+                              (divider) => divider.id !== row.divider.id,
+                            ));
+                            productList.current?.focus();
+                          }
                         }}
                       >
-                        {direction < 0 ? "↑" : "↓"}
+                        Удалить
                       </button>
-                    ))}
-                    <button
-                      type="button"
-                      className="admin-product-delete"
-                      aria-label={`Удалить ${p.name}, ${p.color}, ${p.slug}`}
-                      onClick={() => setDeleting(i)}
-                    >
-                      Удалить
-                    </button>
-                  </div>
-                </li>
-              ))}
+                    </div>
+                  </li>
+                );
+              })}
             </ol>
             {current && (
               <div
@@ -676,6 +749,12 @@ export function AdminPanel({ initial }: { initial: Content }) {
                 change((d) => ({
                   ...d,
                   products: d.products.filter((_, index) => index !== deleting),
+                  settings: {
+                    ...d.settings,
+                    catalogDividers: d.settings.catalogDividers.map((divider) =>
+                      divider.position > deleting ? { ...divider, position: divider.position - 1 } : divider,
+                    ),
+                  },
                 }));
                 setSelected((index) =>
                   index === null || index === deleting

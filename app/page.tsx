@@ -6,7 +6,8 @@ import { ProductGrid } from "@/components/ProductGrid";
 import { Icon } from "@/components/Icons";
 import { readContent } from "@/lib/server/content";
 export default async function Home() {
-  const { settings } = await readContent();
+  const content = await readContent();
+  const { settings } = content;
   return (
     <>
       <Header />
@@ -27,7 +28,7 @@ export default async function Home() {
           </div>
         </div>
         <section className="catalog" aria-labelledby="catalog-title">
-          <ProductGrid />
+          <ProductGrid content={content} />
         </section>
         <section className="drop" aria-label="Новая коллекция">
           <EditorialImage

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { productSchema } from "../lib/content-schema.ts";
+import { contentSchema, productSchema } from "../lib/content-schema.ts";
+import { catalogRows, moveCatalogRow } from "../lib/catalog-layout.ts";
 import { parseCart } from "../lib/cart-store.ts";
 import { itemSchema } from "../lib/validation.ts";
 import { defaultContent } from "../data/content-defaults.ts";
@@ -27,4 +28,27 @@ test("shipping displays legacy durations and replaces the full line with saved c
   const edited = productSchema.parse({ ...legacy, shippingText: "  Отправим через неделю  " });
   assert.equal(formatShipping(edited), "Отправим через неделю");
   assert.equal(productSchema.safeParse({ ...legacy, shippingText: " " }).success, false);
+});
+
+test("catalog dividers move across products and persist without changing their order", () => {
+  const initial = structuredClone(defaultContent);
+  const slugs = initial.products.map((product) => product.slug);
+  assert.equal(catalogRows(initial)[2].kind, "divider");
+  const raised = moveCatalogRow(initial, 2, -1);
+  assert.equal(raised.settings.catalogDividers[0].position, 1);
+  assert.deepEqual(raised.products.map((product) => product.slug), slugs);
+  assert.deepEqual(moveCatalogRow(raised, 1, 1), initial);
+
+  const movedProduct = moveCatalogRow(initial, 3, -1);
+  assert.equal(movedProduct.settings.catalogDividers[0].position, 3);
+  assert.deepEqual(movedProduct.products.map((product) => product.slug), slugs);
+  assert.equal(catalogRows(contentSchema.parse(JSON.parse(JSON.stringify(movedProduct))))[3].kind, "divider");
+});
+
+test("legacy catalog settings and intentionally removed dividers remain valid", () => {
+  const { catalogDividers, ...legacy } = defaultContent.settings;
+  assert.deepEqual(contentSchema.parse({ ...defaultContent, settings: legacy }).settings.catalogDividers, []);
+  const duplicate = { ...legacy, catalogDividers: [...catalogDividers, ...catalogDividers] };
+  assert.equal(contentSchema.safeParse({ ...defaultContent, settings: duplicate }).success, false);
+  assert.equal(catalogRows({ ...defaultContent, settings: { ...legacy, catalogDividers: [] } }).length, defaultContent.products.length);
 });
