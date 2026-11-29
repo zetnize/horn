@@ -1,6 +1,6 @@
 import { products } from "./products";
 import type { Content } from "@/lib/content-schema";
-import { defaultSuccessCarousel } from "@/lib/content-schema";
+import { defaultSuccessCarousel, defaultWaitlistButtonText } from "@/lib/content-schema";
 export const defaultContent: Content = {
   revision: 0,
   products: products.map((p) => ({
@@ -26,6 +26,7 @@ export const defaultContent: Content = {
     dropCaption: "[drop 5] soon...",
     dropCopy:
       "Уже в ноябре мы представим новую коллекцию NORTHIA. Хотите узнать о старте продаж первыми? Присоединяйтесь к листу ожидания, заполнив короткую форму по кнопке ниже.",
+    waitlistButtonText: defaultWaitlistButtonText,
     preorderIntro:
       "После заполнения формы мы свяжемся с вами для подтверждения заказа и оформления оплаты. В связи с большим количеством обращений время ответа может быть увеличено до 2 дней 🤍\n\nМы выпускаем коллекции ограниченными тиражами по предзаказу. Это позволяет нам сосредоточиться на качестве каждой вещи и сохранить эксклюзивность каждой партии 🖇️\n\nСрок отправки: 1-5 дней\nСпасибо за доверие 🩶",
     waitlistIntro:

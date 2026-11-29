@@ -38,7 +38,9 @@ export default async function Home() {
           />
           <div className="drop-copy">
             <p>{settings.dropCopy}</p>
-            <Link href="/waitlist" className="button waitlist-button">лист ожидания</Link>
+            <Link href="/waitlist" className="button waitlist-button">
+              {settings.waitlistButtonText}
+            </Link>
           </div>
         </section>
       </main>

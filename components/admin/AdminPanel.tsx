@@ -29,6 +29,7 @@ const settingsFields: [Exclude<keyof Settings, "successCarousel">, string, boole
   ["dropCaption", "Подпись новой коллекции"],
   ["dropAlt", "Описание изображения коллекции (alt)"],
   ["dropCopy", "Текст новой коллекции", true],
+  ["waitlistButtonText", "Текст кнопки листа ожидания на главной"],
   ["preorderIntro", "Текст перед формой предзаказа", true],
   ["waitlistIntro", "Текст листа ожидания", true],
   ["telegram", "Ссылка на Telegram (https://)"],

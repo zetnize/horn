@@ -98,6 +98,7 @@ test(
       edited.settings.heroImage = media;
       edited.settings.brandCopy = "Проверка сохранения NORTHIA";
       edited.settings.preorderIntro = "Проверка текста предзаказа";
+      edited.settings.waitlistButtonText = "Узнать о старте продаж";
       const slug = "admin-test-" + Date.now();
       edited.products.unshift({
         ...edited.products[0],
@@ -117,6 +118,7 @@ test(
       const home = await (await fetch(base)).text();
       assert.ok(home.includes(edited.settings.brandCopy));
       assert.ok(home.includes(media));
+      assert.match(home, /<a\b[^>]*class="button waitlist-button"[^>]*href="\/waitlist"[^>]*>Узнать о старте продаж<\/a>/);
       const product = await fetch(base + "/product/" + slug);
       assert.equal(product.status, 200);
       assert.ok((await product.text()).includes("Проверочный товар"));
@@ -126,6 +128,7 @@ test(
         loaded.settings.preorderIntro,
         edited.settings.preorderIntro,
       );
+      assert.equal(loaded.settings.waitlistButtonText, edited.settings.waitlistButtonText);
       loaded.products[0].hidden = true;
       const hidden = await call("/api/admin/content", "PUT", loaded);
       assert.equal(hidden.status, 200);

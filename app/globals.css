@@ -1366,6 +1366,7 @@ svg {
 .drop-copy .waitlist-button {
   width: min(100%, var(--waitlist-button-width));
   min-height: var(--waitlist-button-height);
+  overflow-wrap: anywhere;
   font-family: var(--font-actay-wide);
   font-weight: var(--weight-bold);
   font-size: var(--type-ui-size);

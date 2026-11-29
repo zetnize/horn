@@ -60,6 +60,7 @@ export const defaultSuccessCarousel = {
     href: "",
   })),
 };
+export const defaultWaitlistButtonText = "лист ожидания";
 export const settingsSchema = z.object({
   heroImage: imagePath,
   heroDesktopImage: imagePath.or(z.literal("")).default(""),
@@ -72,6 +73,7 @@ export const settingsSchema = z.object({
   dropAlt: text.max(300),
   dropCaption: text.max(200),
   dropCopy: text,
+  waitlistButtonText: text.max(60).default(defaultWaitlistButtonText),
   preorderIntro: text,
   waitlistIntro: text,
   telegram: link,
