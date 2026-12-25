@@ -5,8 +5,9 @@ import { useEffect, useRef } from "react";
 import { useContent } from "./ContentProvider";
 import { SuccessCarousel } from "./SuccessCarousel";
 import { carouselProducts } from "@/lib/carousel-products";
-export function Success({ waitlist = false, orderedSlugs = [] }: {
+export function Success({ waitlist = false, restock = false, orderedSlugs = [] }: {
   waitlist?: boolean;
+  restock?: boolean;
   orderedSlugs?: string[];
 }) {
   const { settings, products } = useContent();
@@ -22,9 +23,11 @@ export function Success({ waitlist = false, orderedSlugs = [] }: {
         СПАСИБО ЗА ЗАЯВКУ!
       </h1>
       <p>
-        {waitlist
-          ? "Мы сообщим вам о старте продаж новой коллекции."
-          : "В ближайшее время мы свяжемся с вами для оформления заказа"}
+        {restock
+          ? "Мы сообщим вам, когда товар снова появится в наличии."
+          : waitlist
+            ? "Мы сообщим вам о старте продаж новой коллекции."
+            : "В ближайшее время мы свяжемся с вами для оформления заказа"}
       </p>
       <Link href="/">Вернуться на главную</Link>
       {waitlist ? (

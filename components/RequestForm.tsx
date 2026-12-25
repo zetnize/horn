@@ -66,10 +66,11 @@ const waitlistFields: FieldDefinition[] = [
   { ...preorderFields[1], required: false },
   preorderFields[5],
 ];
-export function RequestForm({ mode, footer, productSlug }: {
+export function RequestForm({ mode, footer, productSlug, embedded = false }: {
   mode: "preorder" | "waitlist";
-  footer: ReactNode;
+  footer?: ReactNode;
   productSlug?: string;
+  embedded?: boolean;
 }) {
   const cart = useCart();
   const { settings, products } = useContent();
@@ -81,6 +82,9 @@ export function RequestForm({ mode, footer, productSlug }: {
   const waitlistIntro = restock
     ? `${restock.name} · ${restock.color}. Оставьте имя и контакт, чтобы узнать, когда товар снова появится в наличии.`
     : settings.waitlistIntro;
+  const productNote = restock
+    ? `Уведомить о поступлении: ${restock.name}, ${restock.color} (${restock.slug})\n`
+    : "";
   const canPreorder = cart.items.length > 0 && cart.items.every((item) =>
     products.some((product) => product.slug === item.slug && isAvailableInSize(product, item.size)),
   );
@@ -91,6 +95,10 @@ export function RequestForm({ mode, footer, productSlug }: {
   const [orderedSlugs, setOrderedSlugs] = useState<string[]>([]);
   const lock = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const confirmation = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (success) confirmation.current?.focus();
+  }, [success]);
   useEffect(() => {
     if (preorder && cart.ready && !canPreorder && !success)
       router.replace("/cart");
@@ -107,6 +115,7 @@ export function RequestForm({ mode, footer, productSlug }: {
     setMessage("");
     setErrors({});
     const values = Object.fromEntries(new FormData(event.currentTarget));
+    if (productNote) values.comment = productNote + (values.comment ?? "");
     const parsed = (preorder ? preorderSchema : waitlistSchema).safeParse({
       ...values,
       consent: values.consent === "on",
@@ -150,8 +159,14 @@ export function RequestForm({ mode, footer, productSlug }: {
       lock.current = false;
     }
   }
+  if (success && embedded)
+    return (
+      <p role="status" tabIndex={-1} ref={confirmation}>
+        Заявка принята. Мы сообщим вам, когда товар снова появится в наличии.
+      </p>
+    );
   if (success)
-    return <Success waitlist={!preorder} orderedSlugs={orderedSlugs} />;
+    return <Success waitlist={!preorder} restock={!!restock} orderedSlugs={orderedSlugs} />;
   if (preorder && (!cart.ready || !canPreorder))
     return (
       <>
@@ -163,13 +178,8 @@ export function RequestForm({ mode, footer, productSlug }: {
         {footer}
       </>
     );
-  return (
+  const form = (
     <>
-      <Header />
-      <main id="main" className={`form-page form-page--${mode} container`}>
-        <h1 className="page-title">
-          {preorder ? "ФОРМА ПРЕДЗАКАЗА" : "ЛИСТ ОЖИДАНИЯ"}
-        </h1>
         <div className={`form-intro editable-copy${preorder ? " form-intro--preorder" : ""}`}>
           {preorder ? settings.preorderIntro : waitlistIntro}
         </div>
@@ -178,11 +188,10 @@ export function RequestForm({ mode, footer, productSlug }: {
             {(preorder ? preorderFields : waitlistFields).map((field) => (
               <Field
                 key={field.name}
-                field={field}
+                field={field.name === "comment" && productNote
+                  ? { ...field, maxLength: field.maxLength - productNote.length }
+                  : field}
                 errors={errors[field.name]}
-                defaultValue={restock && field.name === "comment"
-                  ? `Уведомить о поступлении: ${restock.name}, ${restock.color} (${restock.slug})`
-                  : undefined}
               />
             ))}
             <div hidden aria-hidden="true">
@@ -252,6 +261,17 @@ export function RequestForm({ mode, footer, productSlug }: {
             </Button>
           </div>
         </form>
+    </>
+  );
+  if (embedded) return form;
+  return (
+    <>
+      <Header />
+      <main id="main" className={`form-page form-page--${mode} container`}>
+        <h1 className="page-title">
+          {preorder ? "ФОРМА ПРЕДЗАКАЗА" : "ЛИСТ ОЖИДАНИЯ"}
+        </h1>
+        {form}
       </main>
       {footer}
     </>
