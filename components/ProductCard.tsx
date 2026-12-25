@@ -53,6 +53,7 @@ export function ProductCard({ product }: { product: Product }) {
             </div>
           ))}
         </Link>
+        {product.soldOut && <span className="card-sold-out">Нет в наличии</span>}
         {images.length > 1 && (
           <>
             <div className="card-indicator" aria-hidden="true">
@@ -78,9 +79,7 @@ export function ProductCard({ product }: { product: Product }) {
       </div>
       <div className="card-copy">
         <h3><Link href={href}>{product.name}</Link></h3>
-        {product.soldOut ? (
-          <p className="price">Нет в наличии</p>
-        ) : (
+        {!product.soldOut && (
           <>
             <p className="price">{formatPrice(product.price)}</p>
             <ul className="card-sizes" aria-label="Доступные размеры">
