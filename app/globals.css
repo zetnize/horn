@@ -1035,10 +1035,11 @@ svg {
 .size-unavailable::after {
   content: "";
   position: absolute;
-  inset-inline: 12%;
+  inset-inline: calc(-1 * var(--stroke));
   top: calc(50% - 1px);
   height: 2px;
-  background: #292929;
+  background: currentColor;
+  transform: rotate(-45deg);
   pointer-events: none;
 }
 .size-chip input:checked + .size-unavailable {
