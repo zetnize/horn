@@ -1036,10 +1036,11 @@ svg {
   content: "";
   position: absolute;
   inset-inline: calc(-1 * var(--stroke));
-  top: calc(50% - 1px);
-  height: 2px;
+  top: 50%;
+  height: var(--stroke);
   background: currentColor;
-  transform: rotate(-45deg);
+  opacity: 0.7;
+  transform: translateY(-50%) rotate(-45deg);
   pointer-events: none;
 }
 .size-chip input:checked + .size-unavailable {
