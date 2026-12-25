@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { isAvailableInSize } from "@/data/products";
 import type { PreorderInput, WaitlistInput } from "@/lib/validation";
 import { database } from "./database";
 
@@ -11,7 +12,7 @@ export async function saveOrder(input: PreorderInput, sql = database()) {
       await tx`select slug,data from northia.products where slug in ${tx(input.items.map((i) => i.slug))}`;
     const items = input.items.map((item) => {
       const product = rows.find((p) => p.slug === item.slug)?.data;
-      if (!product || product.hidden || !product.sizes.includes(item.size))
+      if (!product || product.hidden || !isAvailableInSize(product, item.size))
         throw new Error("UNAVAILABLE_PRODUCT");
       return {
         ...item,

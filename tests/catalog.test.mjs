@@ -5,7 +5,20 @@ import { catalogRows, moveCatalogRow } from "../lib/catalog-layout.ts";
 import { parseCart } from "../lib/cart-store.ts";
 import { itemSchema } from "../lib/validation.ts";
 import { defaultContent } from "../data/content-defaults.ts";
-import { formatShipping } from "../data/products.ts";
+import { formatShipping, isAvailableInSize } from "../data/products.ts";
+
+test("sold out is reversible, independent of visibility, and applies to all sizes", () => {
+  const legacy = productSchema.parse(defaultContent.products[0]);
+  const soldOut = productSchema.parse({ ...legacy, soldOut: true });
+  const restored = productSchema.parse({ ...soldOut, soldOut: false });
+  assert.equal(soldOut.hidden, false);
+  assert.deepEqual(restored.sizes, legacy.sizes);
+  for (const size of legacy.sizes) {
+    assert.equal(isAvailableInSize(legacy, size), true);
+    assert.equal(isAvailableInSize(soldOut, size), false);
+    assert.equal(isAvailableInSize(restored, size), true);
+  }
+});
 
 test("catalog and preorder support XXL with the new product types", () => {
   const item = { slug: "new-product", size: "XXL", qty: 1 };

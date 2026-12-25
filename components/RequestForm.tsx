@@ -16,6 +16,7 @@ import { useCart } from "./CartProvider";
 import { PreorderSummary } from "./PreorderSummary";
 import Link from "next/link";
 import { CONSENT_VERSION } from "@/data/legal";
+import { isAvailableInSize } from "@/data/products";
 const preorderFields: FieldDefinition[] = [
   {
     name: "name",
@@ -70,6 +71,9 @@ export function RequestForm({ mode, footer }: { mode: "preorder" | "waitlist"; f
   const { settings, products } = useContent();
   const router = useRouter();
   const preorder = mode === "preorder";
+  const canPreorder = cart.items.length > 0 && cart.items.every((item) =>
+    products.some((product) => product.slug === item.slug && isAvailableInSize(product, item.size)),
+  );
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
@@ -78,9 +82,9 @@ export function RequestForm({ mode, footer }: { mode: "preorder" | "waitlist"; f
   const lock = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (preorder && cart.ready && !cart.items.length && !success)
+    if (preorder && cart.ready && !canPreorder && !success)
       router.replace("/cart");
-  }, [preorder, cart.ready, cart.items.length, success, router]);
+  }, [preorder, cart.ready, canPreorder, success, router]);
   function showErrors(fieldErrors: FieldErrors) {
     setErrors(fieldErrors);
     const name = Object.keys(fieldErrors)[0];
@@ -138,7 +142,7 @@ export function RequestForm({ mode, footer }: { mode: "preorder" | "waitlist"; f
   }
   if (success)
     return <Success waitlist={!preorder} orderedSlugs={orderedSlugs} />;
-  if (preorder && (!cart.ready || !cart.items.length))
+  if (preorder && (!cart.ready || !canPreorder))
     return (
       <>
         <Header />

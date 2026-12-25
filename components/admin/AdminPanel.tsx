@@ -438,6 +438,7 @@ export function AdminPanel({ initial }: { initial: Content }) {
                         {row.product.name}
                         <small>
                           {formatPrice(row.product.price)} · {row.product.hidden ? "Скрыт" : "На сайте"}
+                          {row.product.soldOut && " · Нет в наличии"}
                         </small>
                       </button>
                     ) : (
@@ -624,6 +625,14 @@ export function AdminPanel({ initial }: { initial: Content }) {
                     onChange={(e) => product({ hidden: !e.target.checked })}
                   />
                   Показывать на сайте
+                </label>
+                <label className="admin-check">
+                  <input
+                    type="checkbox"
+                    checked={current.soldOut ?? false}
+                    onChange={(e) => product({ soldOut: e.target.checked })}
+                  />
+                  Нет в наличии
                 </label>
                 <TextField
                   label="Описание"

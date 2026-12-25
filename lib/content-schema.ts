@@ -39,6 +39,7 @@ export const productSchema = z.object({
   delivery: text,
   care: text,
   hidden: z.boolean(),
+  soldOut: z.boolean().optional(),
 });
 export const carouselSlideSchema = z.object({
   image: imagePath,

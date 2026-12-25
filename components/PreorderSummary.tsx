@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { formatPrice, type Product } from "@/data/products";
+import { formatPrice, isAvailableInSize, type Product } from "@/data/products";
 import type { CartItem } from "@/lib/cart-store";
 
 export function PreorderSummary({ items, products }: {
@@ -9,7 +9,7 @@ export function PreorderSummary({ items, products }: {
 }) {
   const lines = items.map((item) => ({
     item,
-    product: products.find((product) => product.slug === item.slug && product.sizes.includes(item.size)),
+    product: products.find((product) => product.slug === item.slug && isAvailableInSize(product, item.size)),
   }));
   const total = lines.reduce((sum, { item, product }) => sum + item.qty * (product?.price ?? 0), 0);
   return (

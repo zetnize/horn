@@ -2,17 +2,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "./CartProvider";
-import { formatPrice } from "@/data/products";
+import { formatPrice, isAvailableInSize } from "@/data/products";
 import { useContent } from "./ContentProvider";
 import { Icon } from "./Icons";
 import { MAX_QTY } from "@/lib/cart-store";
 export function CartContents() {
   const { items, ready, remove, setQuantity } = useCart();
   const { products } = useContent();
-  const getProduct = (slug: string) => products.find((p) => p.slug === slug);
-  const unavailable = items.some(
-    (i) => !getProduct(i.slug)?.sizes.includes(i.size),
-  );
   if (!ready)
     return (
       <div className="empty-state" role="status">
@@ -26,20 +22,28 @@ export function CartContents() {
         <Link href="/#catalog">Перейти в каталог</Link>
       </div>
     );
-  const total = items.reduce(
-    (sum, item) => sum + (getProduct(item.slug)?.price ?? 0) * item.qty,
+  const lines = items.map((item) => {
+    const product = products.find((p) => p.slug === item.slug);
+    return { item, product, available: product && isAvailableInSize(product, item.size) };
+  });
+  const unavailable = lines.some((line) => !line.available);
+  const total = lines.reduce(
+    (sum, { product, item, available }) => sum + (available && product ? product.price * item.qty : 0),
     0,
   );
-  const quantity = items.reduce((sum, item) => sum + item.qty, 0);
+  const quantity = lines.reduce((sum, line) => sum + (line.available ? line.item.qty : 0), 0);
   return (
     <div className="cart-layout">
       <ul className="cart-list">
-        {items.map((item) => {
-          const product = getProduct(item.slug);
-          if (!product || !product.sizes.includes(item.size))
+        {lines.map(({ item, product, available }) => {
+          if (!product || !available)
             return (
               <li className="cart-item cart-item--unavailable" key={`${item.slug}-${item.size}`}>
-                <p>Товар или размер больше недоступен</p>
+                <p>
+                  {product?.soldOut
+                    ? `${product.name}, ${item.size} — нет в наличии`
+                    : "Товар или размер больше недоступен"}
+                </p>
                 <button
                   className="button"
                   onClick={() => remove(item.slug, item.size)}

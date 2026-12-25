@@ -37,19 +37,21 @@ export function ProductDetails({ product }: { product: Product }) {
         <p className="product-price price">{formatPrice(product.price)}</p>
         <div className="product-meta">
           <p>Цвет: {product.color}</p>
-          <p>{formatShipping(product)}</p>
+          {!product.soldOut && <p>{formatShipping(product)}</p>}
         </div>
-        <div ref={sizesRef}>
-          <SizeChips
-            sizes={product.sizes}
-            value={size}
-            invalid={invalid}
-            onChange={(value) => {
-              setSize(value);
-              setInvalid(false);
-            }}
-          />
-        </div>
+        {!product.soldOut && (
+          <div ref={sizesRef}>
+            <SizeChips
+              sizes={product.sizes}
+              value={size}
+              invalid={invalid}
+              onChange={(value) => {
+                setSize(value);
+                setInvalid(false);
+              }}
+            />
+          </div>
+        )}
         {sizeGuideImage && (
           <button
             className="text-button size-guide-link"
@@ -58,11 +60,15 @@ export function ProductDetails({ product }: { product: Product }) {
             Размерная сетка
           </button>
         )}
-        <Button className={`add-to-cart${added ? " is-added" : ""}`} onClick={add}>
-          <Icon name="cart" />
-          <span aria-live="polite">{added ? "Добавлено" : "В КОРЗИНУ"}</span>
-          <span className="price">{formatPrice(product.price)}</span>
-        </Button>
+        {product.soldOut ? (
+          <Button className="add-to-cart" disabled>Нет в наличии</Button>
+        ) : (
+          <Button className={`add-to-cart${added ? " is-added" : ""}`} onClick={add}>
+            <Icon name="cart" />
+            <span aria-live="polite">{added ? "Добавлено" : "В КОРЗИНУ"}</span>
+            <span className="price">{formatPrice(product.price)}</span>
+          </Button>
+        )}
       </div>
       {guide && sizeGuideImage ? (
         <SizeGuideModal src={sizeGuideImage} name={product.name} onClose={() => setGuide(false)} />

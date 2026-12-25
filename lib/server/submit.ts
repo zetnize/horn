@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { formatPrice } from "@/data/products";
+import { formatPrice, isAvailableInSize } from "@/data/products";
 import {
   preorderSchema,
   waitlistSchema,
@@ -124,7 +124,11 @@ export async function submit(
       const { products } = await services.readContent();
       const getProduct = (slug: string) =>
         products.find((p) => p.slug === slug && !p.hidden);
-      if (input.items.some((i) => !getProduct(i.slug)?.sizes.includes(i.size)))
+      const unavailable = input.items.some((item) => {
+        const product = getProduct(item.slug);
+        return !product || !isAvailableInSize(product, item.size);
+      });
+      if (unavailable)
         return response(
           {
             ok: false,

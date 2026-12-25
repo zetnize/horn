@@ -13,6 +13,7 @@ export type Product = {
   slug: string;
   name: string;
   price: number;
+  soldOut?: boolean;
   sizes: readonly Size[];
   color: string;
   shipping: string;
@@ -35,6 +36,10 @@ const missingDescription = "Описание товара пока не пред
 const placeholder = "/assets/product-placeholder.svg";
 export const DEFAULT_SHIPPING = "10-15 дней";
 export const MAX_SHIPPING_TEXT_LENGTH = 240;
+
+export function isAvailableInSize(product: Product, size: Size) {
+  return !product.soldOut && product.sizes.includes(size);
+}
 
 export function formatShipping(product: Pick<Product, "shipping" | "shippingText">) {
   return product.shippingText ?? `Срок отправки: ${product.shipping}`;

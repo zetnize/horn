@@ -120,7 +120,7 @@ test("Apps Script transport and real preorder handler (network fully mocked)", a
   await assert.rejects(sendScriptOrder(order), /missing-env/);
   process.env.GOOGLE_SCRIPT_SECRET = "test-only-secret";
   const { products } = await readContent();
-  const product = products.find((p) => !p.hidden && p.sizes.length);
+  const product = products.find((p) => !p.hidden && !p.soldOut && p.sizes.length);
   assert.ok(product);
   const input = {
     consent: true,
@@ -232,6 +232,13 @@ test("Apps Script transport and real preorder handler (network fully mocked)", a
     Response.json({ success: true }),
   );
   const callsBefore = fetchMock.mock.callCount();
+  const soldOutResponse = await submit(request(), "preorder", undefined, {
+    ...services,
+    readContent: async () => ({ ...catalog, products: [{ ...product, soldOut: true }] }),
+  });
+  assert.equal(soldOutResponse.status, 400);
+  assert.ok((await soldOutResponse.json()).errors.items);
+  assert.equal(fetchMock.mock.callCount(), callsBefore);
   assert.equal(
     (await submit(request(), "preorder", undefined, services)).status,
     200,

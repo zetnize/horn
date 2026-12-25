@@ -21,7 +21,7 @@ export function ProductCard({ product }: { product: Product }) {
   }
 
   return (
-    <article className="product-card">
+    <article className="product-card" data-sold-out={product.soldOut || undefined}>
       <div className="card-gallery">
         <Link
           ref={track}
@@ -78,11 +78,17 @@ export function ProductCard({ product }: { product: Product }) {
       </div>
       <div className="card-copy">
         <h3><Link href={href}>{product.name}</Link></h3>
-        <p className="price">{formatPrice(product.price)}</p>
-        <ul className="card-sizes" aria-label="Доступные размеры">
-          {sizes.map((size) => <li key={size}>{size}</li>)}
-        </ul>
-        <p className="card-shipping">{formatShipping(product)}</p>
+        {product.soldOut ? (
+          <p className="price">Нет в наличии</p>
+        ) : (
+          <>
+            <p className="price">{formatPrice(product.price)}</p>
+            <ul className="card-sizes" aria-label="Доступные размеры">
+              {sizes.map((size) => <li key={size}>{size}</li>)}
+            </ul>
+            <p className="card-shipping">{formatShipping(product)}</p>
+          </>
+        )}
       </div>
     </article>
   );
