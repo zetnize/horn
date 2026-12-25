@@ -1028,23 +1028,27 @@ svg {
 }
 .size-chip .size-unavailable,
 .card-sizes .size-unavailable {
-  position: relative;
-  background: #a6a6a6;
-  color: var(--paper);
+  background: var(--panel);
+  color: var(--muted);
 }
-.size-unavailable::after {
+.size-unavailable s {
+  display: inline-block;
+  position: relative;
+  text-decoration: none;
+}
+.size-unavailable s::after {
   content: "";
   position: absolute;
-  inset-inline: calc(-1 * var(--stroke));
+  inset-inline: -0.2em;
   top: 50%;
   height: var(--stroke);
   background: currentColor;
-  opacity: 0.7;
-  transform: translateY(-50%) rotate(-45deg);
+  transform: translateY(-50%);
   pointer-events: none;
 }
 .size-chip input:checked + .size-unavailable {
-  color: var(--ink);
+  background: var(--panel);
+  border-color: var(--ink);
 }
 .invalid .size-chip span {
   border-color: var(--error);

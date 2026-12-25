@@ -30,7 +30,7 @@ export function SizeChips({
               onChange={() => onChange(size)}
             />
             {isAvailableInSize(product, size) ? <span>{size}</span> : (
-              <span className="size-unavailable">{size}<small className="sr-only"> — нет в наличии</small></span>
+              <span className="size-unavailable"><s>{size}</s><small className="sr-only"> — нет в наличии</small></span>
             )}
           </label>
         ))}

@@ -107,7 +107,7 @@ export function ProductCard({ product }: { product: Product }) {
                       aria-haspopup="dialog"
                       onClick={() => setNotification({ size })}
                     >
-                      {size}
+                      <s>{size}</s>
                     </button>
                   )}
                 </li>
