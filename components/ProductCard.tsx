@@ -79,9 +79,13 @@ export function ProductCard({ product }: { product: Product }) {
       </div>
       <div className="card-copy">
         <h3><Link href={href}>{product.name}</Link></h3>
-        {!product.soldOut && (
+        <p className="price">{formatPrice(product.price)}</p>
+        {product.soldOut ? (
+          <Link className="button card-notify" href={`/waitlist?product=${product.slug}`}>
+            Уведомить о поступлении
+          </Link>
+        ) : (
           <>
-            <p className="price">{formatPrice(product.price)}</p>
             <ul className="card-sizes" aria-label="Доступные размеры">
               {sizes.map((size) => <li key={size}>{size}</li>)}
             </ul>

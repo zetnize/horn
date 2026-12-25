@@ -66,11 +66,21 @@ const waitlistFields: FieldDefinition[] = [
   { ...preorderFields[1], required: false },
   preorderFields[5],
 ];
-export function RequestForm({ mode, footer }: { mode: "preorder" | "waitlist"; footer: ReactNode }) {
+export function RequestForm({ mode, footer, productSlug }: {
+  mode: "preorder" | "waitlist";
+  footer: ReactNode;
+  productSlug?: string;
+}) {
   const cart = useCart();
   const { settings, products } = useContent();
   const router = useRouter();
   const preorder = mode === "preorder";
+  const restock = productSlug && !preorder
+    ? products.find((product) => product.slug === productSlug && product.soldOut)
+    : undefined;
+  const waitlistIntro = restock
+    ? `${restock.name} · ${restock.color}. Оставьте имя и контакт, чтобы узнать, когда товар снова появится в наличии.`
+    : settings.waitlistIntro;
   const canPreorder = cart.items.length > 0 && cart.items.every((item) =>
     products.some((product) => product.slug === item.slug && isAvailableInSize(product, item.size)),
   );
@@ -161,12 +171,19 @@ export function RequestForm({ mode, footer }: { mode: "preorder" | "waitlist"; f
           {preorder ? "ФОРМА ПРЕДЗАКАЗА" : "ЛИСТ ОЖИДАНИЯ"}
         </h1>
         <div className={`form-intro editable-copy${preorder ? " form-intro--preorder" : ""}`}>
-          {preorder ? settings.preorderIntro : settings.waitlistIntro}
+          {preorder ? settings.preorderIntro : waitlistIntro}
         </div>
         <form className="request-form" ref={formRef} onSubmit={submit} noValidate aria-busy={pending}>
           <div className="request-fields">
             {(preorder ? preorderFields : waitlistFields).map((field) => (
-              <Field key={field.name} field={field} errors={errors[field.name]} />
+              <Field
+                key={field.name}
+                field={field}
+                errors={errors[field.name]}
+                defaultValue={restock && field.name === "comment"
+                  ? `Уведомить о поступлении: ${restock.name}, ${restock.color} (${restock.slug})`
+                  : undefined}
+              />
             ))}
             <div hidden aria-hidden="true">
               <label htmlFor="website">Сайт</label>

@@ -1379,6 +1379,20 @@ svg {
   font-size: var(--text-sm);
   line-height: var(--type-ui-line);
 }
+.card-notify {
+  margin-top: var(--space-2);
+  padding: var(--space-1);
+  background: var(--paper);
+  font-family: var(--font-mono-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-align: center;
+  text-wrap: balance;
+}
+.card-notify:is(:hover, :active) {
+  color: var(--paper);
+  background: var(--ink);
+}
 .card-sizes {
   display: flex;
   flex-wrap: wrap;
@@ -1747,7 +1761,7 @@ svg {
     overflow-wrap: anywhere;
   }
 
-  .card-copy a:hover { text-decoration: underline; }
+  .card-copy h3 a:hover { text-decoration: underline; }
 
   .drop-image p {
     width: fit-content;

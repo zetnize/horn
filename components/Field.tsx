@@ -11,9 +11,11 @@ export type FieldDefinition = {
 export function Field({
   field,
   errors,
+  defaultValue,
 }: {
   field: FieldDefinition;
   errors?: string[];
+  defaultValue?: string;
 }) {
   const id = `field-${field.name}`;
   const shared = {
@@ -29,7 +31,7 @@ export function Field({
     <div className="field">
       <label htmlFor={id}>{field.label}</label>
       {field.multiline ? (
-        <textarea {...shared} rows={2} />
+        <textarea {...shared} rows={2} defaultValue={defaultValue} />
       ) : (
         <input {...shared} type={field.type ?? "text"} />
       )}{" "}
