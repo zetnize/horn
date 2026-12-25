@@ -1283,7 +1283,7 @@ svg {
 }
 .card-sold-out {
   position: absolute;
-  top: var(--space-2);
+  bottom: var(--space-2);
   left: var(--space-2);
   padding: var(--space-1) var(--space-2);
   background: var(--paper);
