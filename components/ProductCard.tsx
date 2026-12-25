@@ -81,13 +81,7 @@ export function ProductCard({ product }: { product: Product }) {
         {product.soldOut ? (
           <>
             <p className="card-sold-out">Нет в наличии</p>
-            <Link
-              className="button card-notify"
-              href={`/waitlist?product=${product.slug}`}
-              aria-label={`Ожидается поступление — записаться в лист ожидания: ${product.name}`}
-            >
-              Ожидается поступление
-            </Link>
+            <p className="card-restock">Ожидается поступление</p>
           </>
         ) : (
           <>
