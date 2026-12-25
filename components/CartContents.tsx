@@ -40,7 +40,7 @@ export function CartContents() {
             return (
               <li className="cart-item cart-item--unavailable" key={`${item.slug}-${item.size}`}>
                 <p>
-                  {product?.soldOut
+                  {product
                     ? `${product.name}, ${item.size} — нет в наличии`
                     : "Товар или размер больше недоступен"}
                 </p>

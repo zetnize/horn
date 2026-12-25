@@ -12,6 +12,8 @@ import {
   formatPrice,
   formatShipping,
   getSizeGuideImage,
+  isSoldOut,
+  type Size,
 } from "@/data/products";
 import { Dialog } from "@/components/Dialog";
 import { SuccessCarousel } from "@/components/SuccessCarousel";
@@ -26,6 +28,12 @@ import {
   prepareImageUpload,
   uploadedImagePath,
 } from "@/lib/admin-upload";
+
+const sizeStates = {
+  available: "В наличии",
+  soldOut: "Нет в наличии",
+  hidden: "Скрыт",
+} as const;
 
 const settingsFields: [Exclude<keyof Settings, "successCarousel" | "catalogDividers">, string, boolean?][] = [
   ["heroCaption", "Подпись главного изображения"],
@@ -244,6 +252,16 @@ export function AdminPanel({ initial }: { initial: Content }) {
   const current = selected === null ? null : data.products[selected];
   const rows = catalogRows(data);
 
+  function setSizeState(size: Size, state: keyof typeof sizeStates) {
+    if (!current) return;
+    product({
+      sizes: PRODUCT_SIZES.filter((s) => s === size ? state !== "hidden" : current.sizes.includes(s)),
+      soldOutSizes: PRODUCT_SIZES.filter((s) =>
+        s === size ? state === "soldOut" : current.soldOutSizes?.includes(s),
+      ),
+    });
+  }
+
   function addDivider() {
     const id = crypto.randomUUID();
     const position = selected === null ? Math.max(0, data.products.length - 1) : selected + 1;
@@ -438,7 +456,7 @@ export function AdminPanel({ initial }: { initial: Content }) {
                         {row.product.name}
                         <small>
                           {formatPrice(row.product.price)} · {row.product.hidden ? "Скрыт" : "На сайте"}
-                          {row.product.soldOut && " · Нет в наличии"}
+                          {isSoldOut(row.product) && " · Нет в наличии"}
                         </small>
                       </button>
                     ) : (
@@ -578,25 +596,52 @@ export function AdminPanel({ initial }: { initial: Content }) {
                   </select>
                 </label>
                 <fieldset>
-                  <legend>Доступные размеры</legend>
-                  <div className="admin-sizes">
-                    {PRODUCT_SIZES.map((size) => (
-                      <label key={size}>
-                        <input
-                          type="checkbox"
-                          checked={current.sizes.includes(size)}
-                          onChange={(e) =>
-                            product({
-                              sizes: e.target.checked
-                                ? [...current.sizes, size]
-                                : current.sizes.filter((s) => s !== size),
-                            })
-                          }
-                        />
-                        {size}
-                      </label>
-                    ))}
-                  </div>
+                  <legend>Наличие по размерам</legend>
+                  <label className="admin-check">
+                    <input
+                      type="checkbox"
+                      checked={current.soldOut ?? false}
+                      onChange={(e) => product({ soldOut: e.target.checked })}
+                    />
+                    Нет в наличии для всей модели
+                  </label>
+                  {current.soldOut && (
+                    <p className="admin-hint">Все видимые размеры временно недоступны. После снятия галочки применятся настройки ниже.</p>
+                  )}
+                  <table className="admin-sizes">
+                    <thead>
+                      <tr>
+                        <th scope="col">Размер</th>
+                        {Object.values(sizeStates).map((label) => <th key={label} scope="col">{label}</th>)}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {PRODUCT_SIZES.map((size) => {
+                        const selectedState = !current.sizes.includes(size) ? "hidden"
+                          : current.soldOutSizes?.includes(size) ? "soldOut" : "available";
+                        return (
+                          <tr key={size}>
+                            <th scope="row">{size}</th>
+                            {(Object.keys(sizeStates) as (keyof typeof sizeStates)[]).map((state) => (
+                              <td key={state}>
+                                <label>
+                                  <input
+                                    type="radio"
+                                    name={`stock-${size}`}
+                                    value={state}
+                                    aria-label={`${size} — ${sizeStates[state]}`}
+                                    checked={selectedState === state}
+                                    onChange={() => setSizeState(size, state)}
+                                  />
+                                </label>
+                              </td>
+                            ))}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                  {!current.sizes.length && <p role="alert">Оставьте хотя бы один видимый размер.</p>}
                 </fieldset>
                 <h3>Размерная сетка</h3>
                 <p className="admin-hint">
@@ -625,14 +670,6 @@ export function AdminPanel({ initial }: { initial: Content }) {
                     onChange={(e) => product({ hidden: !e.target.checked })}
                   />
                   Показывать на сайте
-                </label>
-                <label className="admin-check">
-                  <input
-                    type="checkbox"
-                    checked={current.soldOut ?? false}
-                    onChange={(e) => product({ soldOut: e.target.checked })}
-                  />
-                  Нет в наличии
                 </label>
                 <TextField
                   label="Описание"

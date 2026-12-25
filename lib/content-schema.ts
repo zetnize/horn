@@ -24,7 +24,7 @@ export const productSchema = z.object({
   price: z.number().int().min(1).max(10000000),
   sizes: z
     .array(z.enum(PRODUCT_SIZES))
-    .min(1)
+    .min(1, "Оставьте хотя бы один видимый размер")
     .max(PRODUCT_SIZES.length)
     .refine((v) => new Set(v).size === v.length),
   color: text.max(100),
@@ -40,6 +40,12 @@ export const productSchema = z.object({
   care: text,
   hidden: z.boolean(),
   soldOut: z.boolean().optional(),
+  soldOutSizes: z.array(z.enum(PRODUCT_SIZES)).max(PRODUCT_SIZES.length).optional(),
+}).refine(({ sizes, soldOutSizes = [] }) =>
+  new Set(soldOutSizes).size === soldOutSizes.length &&
+  soldOutSizes.every((size) => sizes.includes(size)), {
+  path: ["soldOutSizes"],
+  message: "Отсутствующие размеры должны быть видимыми и не повторяться",
 });
 export const carouselSlideSchema = z.object({
   image: imagePath,

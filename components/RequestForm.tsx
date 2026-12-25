@@ -6,6 +6,8 @@ import {
   preorderSchema,
   waitlistSchema,
   type FieldErrors,
+  type PreorderInput,
+  type WaitlistInput,
 } from "@/lib/validation";
 import { Field, type FieldDefinition } from "./Field";
 import { Button } from "./Button";
@@ -16,7 +18,8 @@ import { useCart } from "./CartProvider";
 import { PreorderSummary } from "./PreorderSummary";
 import Link from "next/link";
 import { CONSENT_VERSION } from "@/data/legal";
-import { isAvailableInSize } from "@/data/products";
+import { isAvailableInSize, type Product, type Size } from "@/data/products";
+import { WaitlistSelection } from "./WaitlistSelection";
 const preorderFields: FieldDefinition[] = [
   {
     name: "name",
@@ -66,25 +69,24 @@ const waitlistFields: FieldDefinition[] = [
   { ...preorderFields[1], required: false },
   preorderFields[5],
 ];
-export function RequestForm({ mode, footer, productSlug, embedded = false }: {
+export function RequestForm({ mode, footer, productSlug, restockProduct, initialSize, embedded = false }: {
   mode: "preorder" | "waitlist";
   footer?: ReactNode;
   productSlug?: string;
+  restockProduct?: Product;
+  initialSize?: Size;
   embedded?: boolean;
 }) {
   const cart = useCart();
   const { settings, products } = useContent();
   const router = useRouter();
   const preorder = mode === "preorder";
-  const restock = productSlug && !preorder
-    ? products.find((product) => product.slug === productSlug && product.soldOut)
-    : undefined;
+  const restock = restockProduct ?? products.find((p) =>
+    p.slug === productSlug && p.sizes.some((size) => !isAvailableInSize(p, size)),
+  );
   const waitlistIntro = restock
     ? `${restock.name} · ${restock.color}. Оставьте имя и контакт, чтобы узнать, когда товар снова появится в наличии.`
     : settings.waitlistIntro;
-  const productNote = restock
-    ? `Уведомить о поступлении: ${restock.name}, ${restock.color} (${restock.slug})\n`
-    : "";
   const canPreorder = cart.items.length > 0 && cart.items.every((item) =>
     products.some((product) => product.slug === item.slug && isAvailableInSize(product, item.size)),
   );
@@ -92,6 +94,7 @@ export function RequestForm({ mode, footer, productSlug, embedded = false }: {
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [requestedProduct, setRequestedProduct] = useState(false);
   const [orderedSlugs, setOrderedSlugs] = useState<string[]>([]);
   const lock = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -115,15 +118,15 @@ export function RequestForm({ mode, footer, productSlug, embedded = false }: {
     setMessage("");
     setErrors({});
     const values = Object.fromEntries(new FormData(event.currentTarget));
-    if (productNote) values.comment = productNote + (values.comment ?? "");
     const parsed = (preorder ? preorderSchema : waitlistSchema).safeParse({
       ...values,
       consent: values.consent === "on",
       consentVersion: CONSENT_VERSION,
       ...(preorder ? { items: cart.items } : {}),
+      ...(restock ? { restock: true } : {}),
     });
     if (!parsed.success) {
-      showErrors(z.flattenError(parsed.error).fieldErrors);
+      showErrors(z.flattenError<PreorderInput | WaitlistInput>(parsed.error).fieldErrors);
       return;
     }
     lock.current = true;
@@ -148,6 +151,7 @@ export function RequestForm({ mode, footer, productSlug, embedded = false }: {
         return;
       }
       setOrderedSlugs(submittedSlugs);
+      setRequestedProduct(!!values.productSlug);
       setSuccess(true);
       if (preorder) cart.clear();
     } catch {
@@ -166,7 +170,7 @@ export function RequestForm({ mode, footer, productSlug, embedded = false }: {
       </p>
     );
   if (success)
-    return <Success waitlist={!preorder} restock={!!restock} orderedSlugs={orderedSlugs} />;
+    return <Success waitlist={!preorder} restock={requestedProduct} orderedSlugs={orderedSlugs} />;
   if (preorder && (!cart.ready || !canPreorder))
     return (
       <>
@@ -185,12 +189,21 @@ export function RequestForm({ mode, footer, productSlug, embedded = false }: {
         </div>
         <form className="request-form" ref={formRef} onSubmit={submit} noValidate aria-busy={pending}>
           <div className="request-fields">
+            {!preorder && (
+              <WaitlistSelection
+                restock={restock}
+                initialSize={initialSize}
+                errors={errors}
+                onChange={() => {
+                  setErrors((previous) => ({ ...previous, productSlug: undefined, size: undefined }));
+                  setMessage("");
+                }}
+              />
+            )}
             {(preorder ? preorderFields : waitlistFields).map((field) => (
               <Field
                 key={field.name}
-                field={field.name === "comment" && productNote
-                  ? { ...field, maxLength: field.maxLength - productNote.length }
-                  : field}
+                field={field}
                 errors={errors[field.name]}
               />
             ))}

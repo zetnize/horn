@@ -1,22 +1,21 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { formatPrice, formatShipping, PRODUCT_SIZES, type Product } from "@/data/products";
+import {
+  formatPrice, formatShipping, isAvailableInSize, isSoldOut, PRODUCT_SIZES, type Product, type Size,
+} from "@/data/products";
 import { Icon } from "./Icons";
-import { Dialog } from "./Dialog";
+import { RestockDialog } from "./RestockDialog";
 
 const placeholder = "/assets/product-placeholder.svg";
-const RequestForm = dynamic(() => import("./RequestForm").then((mod) => mod.RequestForm), {
-  loading: () => <p role="status">Загрузка формы…</p>,
-});
 
 export function ProductCard({ product }: { product: Product }) {
   const track = useRef<HTMLAnchorElement>(null);
   const [active, setActive] = useState(0);
-  const [notifyOpen, setNotifyOpen] = useState(false);
+  const [notification, setNotification] = useState<{ size?: Size } | null>(null);
+  const soldOut = isSoldOut(product);
   const images = product.images.length ? product.images : [placeholder];
   const sizes = PRODUCT_SIZES.filter((size) => product.sizes.includes(size));
   const href = `/product/${product.slug}`;
@@ -27,7 +26,7 @@ export function ProductCard({ product }: { product: Product }) {
   }
 
   return (
-    <article className="product-card" data-sold-out={product.soldOut || undefined}>
+    <article className="product-card" data-sold-out={soldOut || undefined}>
       <div className="card-gallery">
         <Link
           ref={track}
@@ -59,7 +58,7 @@ export function ProductCard({ product }: { product: Product }) {
             </div>
           ))}
         </Link>
-        {product.soldOut && <span className="card-sold-out">Нет в наличии</span>}
+        {soldOut && <span className="card-sold-out">Нет в наличии</span>}
         {images.length > 1 && (
           <>
             <div className="card-indicator" aria-hidden="true">
@@ -86,39 +85,40 @@ export function ProductCard({ product }: { product: Product }) {
       <div className="card-copy">
         <h3><Link href={href}>{product.name}</Link></h3>
         <p className="price">{formatPrice(product.price)}</p>
-        {product.soldOut ? (
+        {soldOut ? (
           <button
             type="button"
             className="button card-notify"
             aria-haspopup="dialog"
-            onClick={() => setNotifyOpen(true)}
+            onClick={() => setNotification({})}
           >
             Уведомить о поступлении
           </button>
         ) : (
           <>
-            <ul className="card-sizes" aria-label="Доступные размеры">
-              {sizes.map((size) => <li key={size}>{size}</li>)}
+            <ul className="card-sizes" aria-label="Размеры">
+              {sizes.map((size) => (
+                <li key={size}>
+                  {isAvailableInSize(product, size) ? size : (
+                    <button
+                      type="button"
+                      className="size-unavailable"
+                      aria-label={`Размер ${size} — нет в наличии. Уведомить о поступлении`}
+                      aria-haspopup="dialog"
+                      onClick={() => setNotification({ size })}
+                    >
+                      {size}
+                    </button>
+                  )}
+                </li>
+              ))}
             </ul>
             <p className="card-shipping">{formatShipping(product)}</p>
           </>
         )}
       </div>
-      {product.soldOut && notifyOpen && (
-        <Dialog labelId="restock-title" className="restock-dialog" onDismiss={() => setNotifyOpen(false)}>
-          <div className="dialog-heading">
-            <h2 id="restock-title">Уведомить о поступлении</h2>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="Закрыть форму"
-              onClick={() => setNotifyOpen(false)}
-            >
-              <Icon name="close" />
-            </button>
-          </div>
-          <RequestForm mode="waitlist" productSlug={product.slug} embedded />
-        </Dialog>
+      {notification && (
+        <RestockDialog product={product} size={notification.size} onDismiss={() => setNotification(null)} />
       )}
     </article>
   );

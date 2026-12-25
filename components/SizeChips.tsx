@@ -1,13 +1,13 @@
 "use client";
 import { useId } from "react";
-import type { Size } from "@/data/products";
+import { isAvailableInSize, type Product, type Size } from "@/data/products";
 export function SizeChips({
-  sizes,
+  product,
   value,
   onChange,
   invalid,
 }: {
-  sizes: readonly Size[];
+  product: Product;
   value: Size | null;
   onChange: (size: Size) => void;
   invalid: boolean;
@@ -20,7 +20,7 @@ export function SizeChips({
     >
       <legend>РАЗМЕР:</legend>
       <div className="size-chips" role="radiogroup" aria-label="Размер">
-        {sizes.map((size) => (
+        {product.sizes.map((size) => (
           <label className="size-chip" key={size}>
             <input
               type="radio"
@@ -29,7 +29,9 @@ export function SizeChips({
               checked={value === size}
               onChange={() => onChange(size)}
             />
-            <span>{size}</span>
+            {isAvailableInSize(product, size) ? <span>{size}</span> : (
+              <span className="size-unavailable">{size}<small className="sr-only"> — нет в наличии</small></span>
+            )}
           </label>
         ))}
       </div>

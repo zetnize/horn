@@ -5,7 +5,21 @@ import { catalogRows, moveCatalogRow } from "../lib/catalog-layout.ts";
 import { parseCart } from "../lib/cart-store.ts";
 import { itemSchema } from "../lib/validation.ts";
 import { defaultContent } from "../data/content-defaults.ts";
-import { formatShipping, isAvailableInSize } from "../data/products.ts";
+import { formatShipping, isAvailableInSize, isSoldOut } from "../data/products.ts";
+
+test("stored stock distinguishes missing, sold out and available sizes", () => {
+  const product = { ...defaultContent.products[0], sizes: ["S", "M"], soldOutSizes: ["S"] };
+  const saved = productSchema.parse(JSON.parse(JSON.stringify(product)));
+  assert.equal(isAvailableInSize(saved, "S"), false);
+  assert.equal(isAvailableInSize(saved, "M"), true);
+  assert.equal(isAvailableInSize(saved, "XL"), false);
+  assert.equal(isSoldOut(saved), false);
+  assert.equal(isSoldOut({ ...saved, soldOut: true }), true);
+  assert.equal(isSoldOut({ ...saved, soldOutSizes: ["S", "M"] }), true);
+  for (const soldOutSizes of [["S", "S"], ["XL"]]) {
+    assert.equal(productSchema.safeParse({ ...saved, soldOutSizes }).success, false);
+  }
+});
 
 test("sold out is reversible, independent of visibility, and applies to all sizes", () => {
   const legacy = productSchema.parse(defaultContent.products[0]);

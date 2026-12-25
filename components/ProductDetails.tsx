@@ -1,15 +1,20 @@
 "use client";
 import { useRef, useState } from "react";
-import { formatPrice, formatShipping, getSizeGuideImage, type Product, type Size } from "@/data/products";
+import {
+  formatPrice, formatShipping, getSizeGuideImage, isAvailableInSize, isSoldOut, type Product, type Size,
+} from "@/data/products";
 import { useCart } from "./CartProvider";
 import { Button } from "./Button";
 import { Icon } from "./Icons";
 import { SizeChips } from "./SizeChips";
 import { SizeGuideModal } from "./SizeGuideModal";
+import { RestockDialog } from "./RestockDialog";
 export function ProductDetails({ product }: { product: Product }) {
   const [size, setSize] = useState<Size | null>(null);
   const [invalid, setInvalid] = useState(false);
   const [guide, setGuide] = useState(false);
+  const [notifyOpen, setNotifyOpen] = useState(false);
+  const notify = size ? !isAvailableInSize(product, size) : isSoldOut(product);
   const sizesRef = useRef<HTMLDivElement>(null);
   const cart = useCart();
   const sizeGuideImage = getSizeGuideImage(product);
@@ -37,21 +42,19 @@ export function ProductDetails({ product }: { product: Product }) {
         <p className="product-price price">{formatPrice(product.price)}</p>
         <div className="product-meta">
           <p>Цвет: {product.color}</p>
-          {!product.soldOut && <p>{formatShipping(product)}</p>}
+          {!notify && <p>{formatShipping(product)}</p>}
         </div>
-        {!product.soldOut && (
-          <div ref={sizesRef}>
-            <SizeChips
-              sizes={product.sizes}
-              value={size}
-              invalid={invalid}
-              onChange={(value) => {
-                setSize(value);
-                setInvalid(false);
-              }}
-            />
-          </div>
-        )}
+        <div ref={sizesRef}>
+          <SizeChips
+            product={product}
+            value={size}
+            invalid={invalid}
+            onChange={(value) => {
+              setSize(value);
+              setInvalid(false);
+            }}
+          />
+        </div>
         {sizeGuideImage && (
           <button
             className="text-button size-guide-link"
@@ -60,8 +63,10 @@ export function ProductDetails({ product }: { product: Product }) {
             Размерная сетка
           </button>
         )}
-        {product.soldOut ? (
-          <Button className="add-to-cart" disabled>Нет в наличии</Button>
+        {notify ? (
+          <Button className="card-notify" aria-haspopup="dialog" onClick={() => setNotifyOpen(true)}>
+            Уведомить о поступлении
+          </Button>
         ) : (
           <Button className={`add-to-cart${added ? " is-added" : ""}`} onClick={add}>
             <Icon name="cart" />
@@ -70,6 +75,9 @@ export function ProductDetails({ product }: { product: Product }) {
           </Button>
         )}
       </div>
+      {notifyOpen && (
+        <RestockDialog product={product} size={size ?? undefined} onDismiss={() => setNotifyOpen(false)} />
+      )}
       {guide && sizeGuideImage ? (
         <SizeGuideModal src={sizeGuideImage} name={product.name} onClose={() => setGuide(false)} />
       ) : null}

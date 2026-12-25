@@ -6,6 +6,7 @@ export const defaultContent: Content = {
   products: products.map((p) => ({
     ...p,
     sizes: [...p.sizes],
+    soldOutSizes: [...(p.soldOutSizes ?? [])],
     images: [...p.images],
     hidden: false,
     delivery: "Информация о доставке пока не предоставлена.",

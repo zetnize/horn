@@ -167,7 +167,7 @@ h3 {
   gap: var(--space-2);
   margin-block: var(--space-4);
 }
-.admin input:not([type="checkbox"]),
+.admin input:not([type="checkbox"], [type="radio"]),
 .admin textarea,
 .admin select {
   width: 100%;
@@ -287,8 +287,29 @@ h3 {
   font-size: var(--text-sm);
 }
 .admin-sizes {
-  display: flex;
-  justify-content: space-between;
+  width: 100%;
+  table-layout: fixed;
+  text-align: center;
+  font-size: var(--text-sm);
+}
+.admin-sizes th {
+  padding-block: var(--space-2);
+  font-weight: var(--weight-medium);
+}
+.admin-sizes tbody tr {
+  border-top: var(--stroke) solid var(--line);
+}
+.admin-sizes label {
+  place-items: center;
+  min-height: var(--control);
+  margin: 0;
+  cursor: pointer;
+}
+.admin-sizes input {
+  width: var(--icon);
+  height: var(--icon);
+  cursor: pointer;
+  accent-color: var(--ink);
 }
 .admin-check {
   display: flex !important;
@@ -678,6 +699,7 @@ svg {
   line-height: var(--type-product-title-line);
 }
 .field input,
+.field select,
 .field textarea {
   display: block;
   width: 100%;
@@ -689,6 +711,12 @@ svg {
   padding: var(--space-1) var(--space-2);
   font-size: var(--text-md);
   resize: vertical;
+}
+.field select {
+  font-family: inherit;
+  min-height: var(--control);
+  resize: none;
+  text-overflow: ellipsis;
 }
 .field textarea {
   height: var(--form-control);
@@ -960,6 +988,7 @@ svg {
 }
 .size-chips {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   justify-content: center;
 }
@@ -997,6 +1026,13 @@ svg {
 .size-chip input:hover + span {
   border-color: var(--border);
 }
+.size-unavailable {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.size-chip input:checked + .size-unavailable {
+  color: var(--ink);
+}
 .invalid .size-chip span {
   border-color: var(--error);
 }
@@ -1029,9 +1065,9 @@ svg {
 .add-to-cart {
   justify-content: flex-start;
 }
-.add-to-cart:disabled {
-  justify-content: center;
-  cursor: default;
+.product-info .card-notify {
+  margin-top: var(--space-6);
+  font-size: var(--type-action-size);
 }
 .add-to-cart .price {
   margin-left: auto;
@@ -1424,6 +1460,12 @@ svg {
   aspect-ratio: 1;
   border: var(--stroke) solid var(--border);
   border-radius: 50%;
+}
+.card-sizes .size-unavailable {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--panel);
 }
 .card-shipping {
   margin-top: var(--space-2);
@@ -2007,12 +2049,12 @@ svg {
     font-size: var(--text-base);
   }
 
-  .request-fields .field :is(input, textarea) {
+  .request-fields .field :is(input, select, textarea) {
     min-height: var(--control);
     padding-inline: var(--space-3);
   }
 
-  .request-fields .field :is(input, textarea):not([aria-invalid="true"]) {
+  .request-fields .field :is(input, select, textarea):not([aria-invalid="true"]) {
     border-color: var(--muted);
   }
 

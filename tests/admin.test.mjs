@@ -106,6 +106,8 @@ test(
         name: "Проверочный товар",
         price: 6123,
         sizes: ["M"],
+        soldOutSizes: [],
+        soldOut: false,
         hidden: false,
       });
       const saved = await call("/api/admin/content", "PUT", edited);

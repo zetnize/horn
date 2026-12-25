@@ -52,12 +52,22 @@ export const preorderSchema = z.object({
     ),
 });
 export const waitlistSchema = z.object({
-  ...consentFields,
+  productSlug: z.string().min(1, "Выберите цвет").max(100).optional(),
+  size: z.enum(PRODUCT_SIZES, { error: "Выберите размер" }).optional(),
+  restock: z.boolean().optional(),
   name: requiredText(150),
   contact: requiredText(150),
   phone: z.union([preorderSchema.shape.phone, z.literal("")]).default(""),
   comment: preorderSchema.shape.comment,
   website: z.string().max(500).default(""),
+  ...consentFields,
+}).superRefine((entry, ctx) => {
+  if ((entry.size || entry.restock) && !entry.productSlug) {
+    ctx.addIssue({ code: "custom", path: ["productSlug"], message: "Выберите модель и цвет" });
+  }
+  if (entry.productSlug && !entry.size) {
+    ctx.addIssue({ code: "custom", path: ["size"], message: "Выберите размер" });
+  }
 });
 export type PreorderInput = z.infer<typeof preorderSchema>;
 export type WaitlistInput = z.infer<typeof waitlistSchema>;

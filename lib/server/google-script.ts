@@ -9,7 +9,16 @@ export type ScriptOrder = {
   comment: string;
   orderItems?: string;
 };
-type ScriptWaitlist = { name: string; contact: string; phone: string; comment: string; consentVersion: string };
+export type ScriptWaitlist = {
+  name: string;
+  contact: string;
+  phone: string;
+  comment: string;
+  consentVersion: string;
+  model?: string;
+  color?: string;
+  size?: string;
+};
 
 export class ScriptError extends Error {
   readonly reason:
@@ -46,6 +55,9 @@ export async function sendScriptWaitlist(input: ScriptWaitlist): Promise<void> {
     phone: input.phone,
     comment: input.comment,
     consentVersion: input.consentVersion,
+    model: input.model,
+    color: input.color,
+    size: input.size,
   });
 }
 

@@ -5,8 +5,9 @@ import vm from "node:vm";
 import { submit } from "../lib/server/submit.ts";
 import { sendScriptOrder } from "../lib/server/google-script.ts";
 import { CONSENT_VERSION } from "../data/legal.ts";
+import { defaultContent } from "../data/content-defaults.ts";
 
-test("actual Apps Script accepts website waitlist and legacy order contracts", async (t) => {
+test("Apps Script v9 appends general and size waitlists and keeps the v8 order columns", async (t) => {
   const rows = { Заявки: [], "Лист ожидания": [] };
   const context = {
     PropertiesService: {
@@ -34,7 +35,8 @@ test("actual Apps Script accepts website waitlist and legacy order contracts", a
   );
   const info = JSON.parse(context.doGet());
   assert.equal(info.supportsWaitlist, true);
-  assert.equal(info.version, "northia-2026-10-29-waitlist-fields-v3");
+  assert.equal(info.supportsWaitlistSizes, true);
+  assert.equal(info.version, "northia-waitlist-sizes-v9");
   const previous = [
     process.env.GOOGLE_SCRIPT_URL,
     process.env.GOOGLE_SCRIPT_SECRET,
@@ -79,41 +81,65 @@ test("actual Apps Script accepts website waitlist and legacy order contracts", a
   });
   assert.equal(response.status, 200);
   assert.equal(rows["Лист ожидания"].length, 1);
-  assert.equal(rows["Лист ожидания"][0].length, 6);
-  assert.equal(rows["Лист ожидания"][0][4], "'+79991234567");
-  assert.equal(rows["Лист ожидания"][0][5], "'=Тестовый комментарий");
-  assert.equal(rows["Лист ожидания"][0][1], "Тест");
-  assert.equal(rows["Лист ожидания"][0][2], "'@test");
-  assert.ok(rows["Лист ожидания"][0][3].includes(CONSENT_VERSION));
+  assert.deepEqual(Array.from(rows["Лист ожидания"][0]).slice(1), [
+    "Тест", "'@test", "'+79991234567", "'=Тестовый комментарий", "Общий лист ожидания", "", "",
+  ]);
+  const product = {
+    ...defaultContent.products[0], sizes: ["S", "M"], soldOutSizes: ["M"],
+    name: "=Модель", color: "+Красный",
+  };
+  const selection = { productSlug: product.slug, size: "M", restock: true };
+  const services = {
+    rateLimit: async () => ({ allowed: true, retryAfter: 0 }),
+    readContent: async () => ({ ...defaultContent, products: [product] }),
+  };
+  function waitlist(data) {
+    const req = new Request("http://localhost/api/waitlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Тест", contact: "test", comment: "Мой текст", consent: true,
+        consentVersion: CONSENT_VERSION, ...data,
+      }),
+    });
+    return submit(req, "waitlist", undefined, services);
+  }
+  for (const data of [
+    { productSlug: product.slug }, { size: "M" }, { ...selection, size: "XL" },
+    { ...selection, size: "S" }, { ...selection, productSlug: "missing" },
+  ]) {
+    assert.equal((await waitlist(data)).status, 400);
+  }
+  product.hidden = true;
+  assert.equal((await waitlist(selection)).status, 400);
+  product.hidden = false;
+  assert.equal((await waitlist({ ...selection, model: "fake", color: "fake" })).status, 200);
+  assert.deepEqual(Array.from(rows["Лист ожидания"][1]).slice(3), [
+    "", "Мой текст", "'=Модель", "'+Красный", "M",
+  ]);
+  assert.equal((await waitlist({ productSlug: product.slug, size: "S" })).status, 200);
+  assert.equal(rows["Лист ожидания"][2][7], "S");
   assert.equal(rows["Заявки"].length, 0);
-  await sendScriptOrder({
-    fullName: "Тест",
-    phone: "+79991234567",
-    contact: "@test",
-    city: "Тест",
-    pickupAddress: "Тест",
-    comment: "",
-  });
-  assert.equal(rows["Заявки"].length, 1);
-  assert.equal(rows["Заявки"][0].length, 9);
-  assert.equal(rows["Заявки"][0][8], "");
+  const orderItems = "=Товар / M / Чёрный / 2 / 4 980 ₽\nХуди / L / Белый / 1 / 1 000 ₽";
   await sendScriptOrder({
     fullName: "Тест", phone: "+79991234567", contact: "@test",
     city: "Тест", pickupAddress: "Тест", comment: "Заявка и согласие",
-    orderItems: "=Товар / M / Чёрный / 2 / 4 980 ₽",
+    orderItems,
   });
-  assert.equal(rows["Заявки"][1][8], "'=Товар / M / Чёрный / 2 / 4 980 ₽");
-  const invalid = JSON.parse(
-    context.doPost({
-      postData: {
-        contents: JSON.stringify({
-          secret: "fixture-secret",
-          type: "waitlist",
-          name: "Test",
-        }),
-      },
-    }),
-  );
-  assert.equal(invalid.error, "Invalid fields");
-  assert.equal(rows["Лист ожидания"].length, 1);
+  assert.deepEqual(Array.from(rows["Заявки"][0]), [
+    "Тест", "'+79991234567", "'@test", "'=Товар / M\nХуди / L", 3, "Тест", "Тест",
+    "Заявка и согласие", `'${orderItems}\n\nИтого: 10\u00a0960\u00a0₽`, "Новая",
+  ]);
+  for (const fields of [
+    { contact: "" },
+    { model: "Футболка" },
+    { color: "Белый", model: "Футболка", size: "invalid" },
+  ]) {
+    const contents = JSON.stringify({
+      secret: "fixture-secret", type: "waitlist", name: "Test", contact: "test", ...fields,
+    });
+    const invalid = JSON.parse(context.doPost({ postData: { contents } }));
+    assert.equal(invalid.error, "Invalid fields");
+  }
+  assert.equal(rows["Лист ожидания"].length, 3);
 });

@@ -90,6 +90,8 @@ test("application repositories: catalog conflict rollback, parameter binding, or
     for (const [position, p] of content.products.entries())
       await sql`insert into northia.products(slug,position,data) values(${p.slug},${position},${sql.json(p)})`;
     assert.deepEqual(await readDatabaseContent(sql), content);
+    const unavailableSize = content.products[0].sizes[1];
+    content.products[0].soldOutSizes = [unavailableSize];
     const next = await saveDatabaseContent(content, sql);
     await assert.rejects(saveDatabaseContent(content, sql), /CONFLICT/);
     assert.deepEqual(await readDatabaseContent(sql), next);
@@ -114,6 +116,10 @@ test("application repositories: catalog conflict rollback, parameter binding, or
     assert.equal(order.customer.name, input.name);
     assert.equal(Number(order.total), product.price * 2);
     assert.equal(order.items[0].price, product.price);
+    await assert.rejects(
+      saveOrder({ ...input, items: [{ slug: product.slug, size: unavailableSize, qty: 1 }] }, sql),
+      /UNAVAILABLE_PRODUCT/,
+    );
     await assert.rejects(
       saveOrder(
         { ...input, items: [{ slug: "missing", size: "S", qty: 1 }] },

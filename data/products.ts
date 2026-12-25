@@ -14,6 +14,7 @@ export type Product = {
   name: string;
   price: number;
   soldOut?: boolean;
+  soldOutSizes?: readonly Size[];
   sizes: readonly Size[];
   color: string;
   shipping: string;
@@ -38,7 +39,11 @@ export const DEFAULT_SHIPPING = "10-15 дней";
 export const MAX_SHIPPING_TEXT_LENGTH = 240;
 
 export function isAvailableInSize(product: Product, size: Size) {
-  return !product.soldOut && product.sizes.includes(size);
+  return product.sizes.includes(size) && !product.soldOut && !product.soldOutSizes?.includes(size);
+}
+
+export function isSoldOut(product: Product) {
+  return !product.sizes.some((size) => isAvailableInSize(product, size));
 }
 
 export function formatShipping(product: Pick<Product, "shipping" | "shippingText">) {

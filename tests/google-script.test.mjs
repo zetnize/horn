@@ -120,8 +120,9 @@ test("Apps Script transport and real preorder handler (network fully mocked)", a
   await assert.rejects(sendScriptOrder(order), /missing-env/);
   process.env.GOOGLE_SCRIPT_SECRET = "test-only-secret";
   const { products } = await readContent();
-  const product = products.find((p) => !p.hidden && !p.soldOut && p.sizes.length);
+  const product = products.find((p) => !p.hidden && !p.soldOut && p.sizes.some((s) => !p.soldOutSizes?.includes(s)));
   assert.ok(product);
+  const size = product.sizes.find((s) => !product.soldOutSizes?.includes(s));
   const input = {
     consent: true,
     consentVersion: "2026-10-27",
@@ -131,7 +132,7 @@ test("Apps Script transport and real preorder handler (network fully mocked)", a
     city: order.city,
     address: order.pickupAddress,
     comment: order.comment,
-    items: [{ slug: product.slug, size: product.sizes[0], qty: 2 }],
+    items: [{ slug: product.slug, size, qty: 2 }],
     price: 1,
     total: 1,
   };
@@ -160,12 +161,12 @@ test("Apps Script transport and real preorder handler (network fully mocked)", a
   );
   for (const key of ["fullName", "phone", "contact", "city", "pickupAddress"])
     assert.equal(sent[key], order[key]);
-  assert.equal(sent.orderItems, `${product.name} / ${product.sizes[0]} / ${product.color} / 2 / ${formatPrice(product.price)}`);
+  assert.equal(sent.orderItems, `${product.name} / ${size} / ${product.color} / 2 / ${formatPrice(product.price)}`);
   for (const text of [
     order.comment,
     result.id,
     product.name,
-    product.sizes[0],
+    size,
     product.color,
     " / 2 / ",
     formatPrice(product.price),
@@ -232,6 +233,11 @@ test("Apps Script transport and real preorder handler (network fully mocked)", a
     Response.json({ success: true }),
   );
   const callsBefore = fetchMock.mock.callCount();
+  const unavailableSize = await submit(request(), "preorder", undefined, {
+    ...services,
+    readContent: async () => ({ ...catalog, products: [{ ...product, soldOutSizes: [size] }] }),
+  });
+  assert.equal(unavailableSize.status, 400);
   const soldOutResponse = await submit(request(), "preorder", undefined, {
     ...services,
     readContent: async () => ({ ...catalog, products: [{ ...product, soldOut: true }] }),

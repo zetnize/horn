@@ -5,7 +5,6 @@ import { formatPrice, isAvailableInSize } from "@/data/products";
 import {
   preorderSchema,
   waitlistSchema,
-  type WaitlistInput,
 } from "@/lib/validation";
 import { SheetConfigurationError, SheetRequestError } from "./sheet-errors";
 import { SHEETS } from "./sheet-values";
@@ -15,6 +14,7 @@ import {
   ScriptError,
   sendScriptOrder,
   sendScriptWaitlist,
+  type ScriptWaitlist,
 } from "./google-script";
 const MAX_BODY_BYTES = 32_768;
 class BodyError extends Error {}
@@ -76,7 +76,7 @@ function invalid(error: z.ZodError) {
 export async function submit(
   request: Request,
   mode: "preorder" | "waitlist",
-  saveWaitlist: (input: WaitlistInput) => Promise<void> = sendScriptWaitlist,
+  saveWaitlist: (input: ScriptWaitlist) => Promise<void> = sendScriptWaitlist,
   services = { rateLimit, readContent },
 ) {
   let limit;
@@ -182,7 +182,22 @@ export async function submit(
     }
     const parsed = waitlistSchema.safeParse(body);
     if (!parsed.success) return invalid(parsed.error);
-    await saveWaitlist(parsed.data);
+    const { productSlug, size, restock, name, contact, phone, comment, consentVersion } = parsed.data;
+    const entry: ScriptWaitlist = { name, contact, phone, comment, consentVersion };
+    if (productSlug && size) {
+      const { products } = await services.readContent();
+      const product = products.find((p) => p.slug === productSlug && !p.hidden);
+      if (!product || !product.sizes.includes(size)) {
+        return response({ ok: false, message: "Выбранный вариант товара больше недоступен. Обновите страницу." }, 400);
+      }
+      if (restock && isAvailableInSize(product, size)) {
+        return response({ ok: false, message: "Этот размер уже в наличии. Обновите страницу, чтобы заказать его." }, 400);
+      }
+      entry.model = product.name;
+      entry.color = product.color;
+      entry.size = size;
+    }
+    await saveWaitlist(entry);
     return response({ ok: true });
   } catch (error) {
     // Never log a Google error object: it may contain request headers and credentials.
