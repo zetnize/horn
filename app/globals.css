@@ -1029,7 +1029,7 @@ svg {
 .size-chip .size-unavailable,
 .card-sizes .size-unavailable {
   position: relative;
-  background: #525252;
+  background: #a6a6a6;
   color: var(--paper);
 }
 .size-unavailable::after {
@@ -1038,7 +1038,7 @@ svg {
   inset-inline: 12%;
   top: calc(50% - 1px);
   height: 2px;
-  background: currentColor;
+  background: #292929;
   pointer-events: none;
 }
 .size-chip input:checked + .size-unavailable {
