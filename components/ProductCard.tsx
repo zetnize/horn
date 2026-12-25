@@ -53,7 +53,6 @@ export function ProductCard({ product }: { product: Product }) {
             </div>
           ))}
         </Link>
-        {product.soldOut && <span className="card-sold-out">Нет в наличии</span>}
         {images.length > 1 && (
           <>
             <div className="card-indicator" aria-hidden="true">
@@ -79,13 +78,20 @@ export function ProductCard({ product }: { product: Product }) {
       </div>
       <div className="card-copy">
         <h3><Link href={href}>{product.name}</Link></h3>
-        <p className="price">{formatPrice(product.price)}</p>
         {product.soldOut ? (
-          <Link className="button card-notify" href={`/waitlist?product=${product.slug}`}>
-            Уведомить о поступлении
-          </Link>
+          <>
+            <p className="card-sold-out">Нет в наличии</p>
+            <Link
+              className="button card-notify"
+              href={`/waitlist?product=${product.slug}`}
+              aria-label={`Ожидается поступление — записаться в лист ожидания: ${product.name}`}
+            >
+              Ожидается поступление
+            </Link>
+          </>
         ) : (
           <>
+            <p className="price">{formatPrice(product.price)}</p>
             <ul className="card-sizes" aria-label="Доступные размеры">
               {sizes.map((size) => <li key={size}>{size}</li>)}
             </ul>
