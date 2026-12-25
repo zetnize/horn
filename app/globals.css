@@ -1026,9 +1026,20 @@ svg {
 .size-chip input:hover + span {
   border-color: var(--border);
 }
-.size-unavailable {
-  color: var(--muted);
-  text-decoration: line-through;
+.size-chip .size-unavailable,
+.card-sizes .size-unavailable {
+  position: relative;
+  background: #525252;
+  color: var(--paper);
+}
+.size-unavailable::after {
+  content: "";
+  position: absolute;
+  inset-inline: 12%;
+  top: calc(50% - 1px);
+  height: 2px;
+  background: currentColor;
+  pointer-events: none;
 }
 .size-chip input:checked + .size-unavailable {
   color: var(--ink);
@@ -1465,7 +1476,6 @@ svg {
   width: 100%;
   height: 100%;
   border-radius: inherit;
-  background: var(--panel);
 }
 .card-shipping {
   margin-top: var(--space-2);
