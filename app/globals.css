@@ -1281,6 +1281,10 @@ svg {
 .product-card[data-sold-out] .card-track img {
   filter: saturate(0.85);
 }
+.card-sold-out,
+.card-notify {
+  border-radius: 9999px;
+}
 .card-sold-out {
   position: absolute;
   bottom: var(--space-2);
@@ -1382,7 +1386,6 @@ svg {
 .card-notify {
   margin-top: var(--space-2);
   padding: var(--space-1);
-  border-radius: 9999px;
   color: var(--muted);
   border-color: var(--border);
   background: var(--paper);
