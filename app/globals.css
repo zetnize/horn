@@ -1381,13 +1381,12 @@ svg {
 .card-restock {
   margin-top: var(--space-2);
   padding: var(--space-3) var(--space-2);
-  border-inline-start: calc(2 * var(--stroke)) solid var(--border);
   background: var(--panel);
   color: var(--muted);
   font-family: var(--font-mono-sans);
   font-size: var(--text-sm);
   line-height: var(--type-ui-line);
-  text-align: start;
+  text-align: center;
 }
 .card-sizes {
   display: flex;
