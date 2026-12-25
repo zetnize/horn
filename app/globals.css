@@ -1280,7 +1280,7 @@ svg {
 }
 .product-card[data-sold-out] .card-track img {
   filter: grayscale(1);
-  opacity: 0.4;
+  opacity: 0.5;
 }
 .product-card[data-sold-out] .price {
   text-transform: uppercase;
