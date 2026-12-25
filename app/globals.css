@@ -1046,8 +1046,11 @@ svg {
   transform: translateY(-50%);
   pointer-events: none;
 }
+.size-chip .size-unavailable,
 .size-chip input:checked + .size-unavailable {
-  background: var(--panel);
+  background: #e8e8e8;
+}
+.size-chip input:checked + .size-unavailable {
   border-color: var(--ink);
 }
 .invalid .size-chip span {
